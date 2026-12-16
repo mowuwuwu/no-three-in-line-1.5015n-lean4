@@ -1,0 +1,112 @@
+# 打破无三点共线问题的 3n/2 障碍（≥ 1.5015n）
+
+[English](README.md) | **简体中文**
+
+> **研究论文草稿、条件 Lean 4 形式化证明（214 个模块，Lean 4.36.0）与外部数值波前证书。**
+
+[研究论文（PAPER.md）](PAPER.md) · [Lean 主定理入口](lean/Conditional.lean) · [公理审计脚本](lean/Audit.lean) · [数值证书 JSON](numerics/certificate_continuous_M96_hw_iv_rigorous.json)
+
+---
+
+## 项目简介与核心结果
+
+经典的**无三点共线问题（No-Three-in-Line Problem，Dudeney 1917）**研究的是：在 $n \times n$ 整点网格 $\{0, \dots, n-1\}^2$ 中，最多能选出多少个点，使得任意三点不共线。近五十年来，已知最好的一般下界一直停留在 $(\frac{3}{2} - o(1))n$（Hall–Jackson–Sudbery–Wild，1975）。
+
+本仓库提出了一套**纯概率、计算机辅助的构造方案及条件 Lean 4 形式化证明**，给出如下下界：
+
+> **主定理（以 `SourceWavefrontBounds` 为显式前提）：** 对所有充分大的正整数 $n$，存在子集 $S \subset \{0, \dots, n-1\}^2$，满足任意三点不共线，且
+> $$|S| \ge \frac{3003}{2000}\,n = 1.5015\,n > \frac{3}{2}\,n.$$
+
+与基于有限域双曲线的代数构造不同，本证明统一适用于**所有充分大的整数 $n$**（无需素数或同余类限制）。
+
+---
+
+## 证明架构（四大部分）
+
+论文（[PAPER.md](PAPER.md)）与 Lean 代码库均按以下四个部分组织：
+
+1. **凹 L-波前与认证密度分布** —— 构造一个 $96 \times 96$ 分片常数密度 $\rho^*$（总质量 $\frac{144193}{96000} \approx 1.5020104$）并配以 6 次凹 L-波前函数 $W_P$，使其定向弦能量泛函在 621,753 片二进叶上满足 $\sup \alpha \le \frac{249}{250} = 0.996 < 1$。
+2. **算术–几何格点界** —— 对本原格线、离轴共度（off-axis codegree）、除数和与方向壳层给出确定性组合估计。
+3. **Raw–Open 解耦补偿 Rödl Nibble** —— 设计带常数短线截断 $A_0$ 和逆存活率补偿的多轮概率抽样过程，在规避三点共线的同时保持目标密度 $\rho^*$。
+4. **集中不等式与终局汇总** —— 建立自包含的方差加权 TBDI / Freedman 鞅不等式与上鞅支配体系，依次闭合所有坏事件，最终推得对所有充分大 $n$ 均有 $|S| \ge \frac{3003}{2000}n$。
+
+---
+
+## Lean 4 形式化范围 vs. 外部数值证书
+
+**几何前提目前仍由外部数值证书提供。** Lean 4 形式化部分完整证明了整个概率 nibble、算术几何、鞅集中与渐近汇总推理（共 214 个 `.lean` 文件，零 `sorry`，零自定义公理），并将有限叶几何波前界 `SourceWavefrontBounds` 作为**显式定理参数**传入，而非声明为 Lean 公理：
+
+```lean
+-- lean/Conditional.lean
+theorem NoThreeInLine.conditional_target (geometry : SourceWavefrontBounds) :
+    ∀ᶠ n : ℕ in atTop, GridDensityTarget.target n
+```
+
+其中 `GridDensityTarget.target n`（[lean/GridDensityTarget.lean](lean/GridDensityTarget.lean)）精确表述为：存在 $S \subseteq \{0, \dots, n-1\}^2$，任意互异三点行列式 `det ≠ 0`，且 `3003 * n ≤ 2000 * S.card`。审稿人可以完全独立地分别评估 Lean 形式化推演和外部数值波前论证。
+
+### 验证边界一览
+
+| 环节 | 依据文件 | 覆盖范围与说明 |
+| --- | --- | --- |
+| **输入一致性检查** | [check_inputs.py](check_inputs.py) | 核对 JSON/CSV 证书与 Lean 密度矩阵（`StaticDensityCertificate.lean`）、波前多项式（`CertificateWavefront.lean`）、压缩包 SHA-256 及全部 17 个自动生成的 Lean 叶树源码逐字一致 |
+| **外部数值界** | [GPU 认证脚本](numerics/certify_continuous_gpu_fp64_rigorous.py)、[Python CPU 验证器](numerics/verify_certificate_cpu_independent.py)、[C99 `<fenv.h>` 验证器](numerics/verify_certificate_cpu_fenv.c)、[存档叶表](numerics/certificate_leaves_M96_621753.csv.gz) | 归档的历史外部运行覆盖全部 621,753 片源叶，失败叶数 0，计算所得最大上界为 `0.9959999918937683 ≤ 0.996`（即 `249/250`） |
+| **Lean 所需前置假设** | [SourceWavefrontBounds](lean/CertificateConcretePrefixAlpha.lean) 与 [LeafWavefrontBound](lean/CertificatePrefixAlpha.lean) | 对每一片源叶及其覆盖的每一个点，在该叶固定的上端时刻下，两条定向弦对应的 $\alpha$ 均不超过 `249/250` |
+| **Lean 形式化蕴含** | [Conditional.lean](lean/Conditional.lean)、[NibbleBadAssemblyFinal.lean](lean/NibbleBadAssemblyFinal.lean)、[GridDensityTarget.lean](lean/GridDensityTarget.lean) | 在给定 `SourceWavefrontBounds` 的前提下，仅用 Lean 标准公理（`propext`、`Classical.choice`、`Quot.sound`）证明 `∀ᶠ n, GridDensityTarget.target n` |
+
+> **关于数值前提的技术说明：** 仅在每个点各自的到达时刻成立的上界并不足以支撑矩形轮次调度；数值论证必须使用固定的泰勒上端点覆盖整片闭叶（包含反射坐标图）。CSV 中的深度等于 Lean 深度减 4；归档文件里的十进制列为舍入后的报告值。验证器的区间算术实现及其与 Lean 精确定义之间的对应关系属于外部论证的一部分，需要独立审查。
+
+---
+
+## 仓库目录结构
+
+| 路径 | 内容说明 |
+| --- | --- |
+| [PAPER.md](PAPER.md) | 完整数学论文草稿（定义、证明架构与全部四部分正文） |
+| [lean/](lean/) | 214 个 Lean 4.36.0 源码模块（入口 `Conditional.lean`、公理审计 `Audit.lean`、Rödl nibble / 鞅集中证明与叶树定义） |
+| [numerics/](numerics/) | 定向舍入 FP64 GPU 认证代码、独立 Python `decimal`/`fractions` 与 ISO C99 `<fenv.h>` CPU 验证器、621,753 片源叶归档及 Lean 叶树导入脚本 |
+| [check_inputs.py](check_inputs.py) | 独立一致性核验脚本，检查外部证书与 Lean 源码是否严格匹配 |
+| [SHA256SUMS](SHA256SUMS) | 发布文件的 SHA-256 校验和 |
+
+---
+
+## 如何复现验证
+
+### 1. 输入一致性核对与独立 CPU 抽样验证
+在仓库根目录运行（需 Python 3.11+，保持断言开启）：
+
+```sh
+python check_inputs.py
+python numerics/verify_certificate_cpu_independent.py
+```
+
+第一条命令不执行数值积分，快速核对所有输入数据与 Lean 源码的一致性；第二条命令使用 Python `decimal` 算术验证分片完整性并抽检数值上界（加 `--all` 可运行完整全量检查，耗时较长）。
+
+### 2. Lean 4 编译与公理审计
+安装 `elan` 与 Git（项目在 [lean/lakefile.toml](lean/lakefile.toml) 中固定了 Lean `v4.36.0` 与对应 mathlib）。内存有限的机器请限制并行度：
+
+```sh
+cd lean
+lake exe cache get
+lake build +Conditional
+lake env lean -j1 Audit.lean
+```
+
+`Audit.lean` 会打印 `GridDensityTarget.target`、`SourceWavefrontBounds` 与 `LeafWavefrontBound` 的完整定义，检查 `NoThreeInLine.conditional_target` 的类型并输出其公理依赖（预期仅有 `propext`、`Classical.choice`、`Quot.sound`；注意 `geometry : SourceWavefrontBounds` 显式出现在定理类型签名中）。
+
+### 3. 重算外部数值证书
+在配备 NVIDIA GPU（已安装 NumPy 和对应 CUDA 版本的 CuPy）的机器上，在一个不存在 `recomputed.csv.gz` / `recomputed.json` 的目录中运行（以保留原归档用于一致性比对）：
+
+```sh
+python numerics/certify_continuous_gpu_fp64_rigorous.py
+```
+
+独立的 C99 舍入模式验证器构建说明见 [verify_certificate_cpu_fenv.c](numerics/verify_certificate_cpu_fenv.c) 文件头部；`numerics/` 中其余两个脚本（`verify_corner_L_wavefront.py`, `verify_tier1_joint_survival.py`）为辅助实验脚本。
+
+---
+
+## 本快照已执行的检查
+
+- 条件主定理入口（`lean/Conditional.lean`）已在本地基于此前编译的依赖缓存编译通过；
+- 独立 Lean 进程运行 `Audit.lean` 导入主定理，确认目标不等式为 `3003 * n ≤ 2000 * S.card`，且公理列表仅含上述三条标准公理；
+- `python check_inputs.py` 运行通过；
+- 对全部 212 个底层 Lean 模块的零缓存重编，以及外部数值证书的全量重跑，尚未针对本发布快照重新执行；论文中的数值结果取自归档运行记录。

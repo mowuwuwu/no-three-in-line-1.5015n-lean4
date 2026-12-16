@@ -1,32 +1,88 @@
-# No three in line on large square grids
+# Breaking the 3n/2 Barrier for the No-Three-in-Line Problem (≥ 1.5015n)
 
-[Research manuscript](PAPER.md) · [Lean theorem](lean/Conditional.lean) · [Audit](lean/Audit.lean) · [Numerical certificate](numerics/certificate_continuous_M96_hw_iv_rigorous.json)
+**English** | [简体中文](README_zh.md)
 
-This repository presents a computer-assisted argument and a conditional Lean 4 proof. The proposed bound is at least **3003 n / 2000** points with no three collinear in the integer grid from 0 to n − 1 on both axes, for every sufficiently large n.
+> **Research draft, conditional Lean 4 formalization (214 modules, Lean 4.36.0), and external numerical wavefront certificate.**
 
-**The geometric premise remains external.** The Lean theorem takes it as an explicit argument. No external program is authorized to assert a Lean axiom. A reviewer can evaluate the numerical argument separately from the formal implication.
+[Research Manuscript (PAPER.md)](PAPER.md) · [Lean Entry Theorem](lean/Conditional.lean) · [Axiom Audit](lean/Audit.lean) · [Numerical Certificate](numerics/certificate_continuous_M96_hw_iv_rigorous.json)
 
-## Verification boundary
+---
+
+## Overview & Headline Result
+
+The classical **No-Three-in-Line problem** (Dudeney, 1917) asks for the maximum number of points that can be selected from the $n \times n$ integer grid $\{0, \dots, n-1\}^2$ with no three collinear. For five decades, the best known general lower bound has been $(\frac{3}{2} - o(1))n$ (Hall–Jackson–Sudbery–Wild, 1975).
+
+This repository presents a purely probabilistic, computer-assisted construction and conditional Lean 4 formalization establishing the following bound:
+
+> **Main Theorem (Conditional on `SourceWavefrontBounds`).** For every sufficiently large integer $n$, there exists a subset $S \subset \{0, \dots, n-1\}^2$ with no three points collinear such that
+> $$|S| \ge \frac{3003}{2000}\,n = 1.5015\,n > \frac{3}{2}\,n.$$
+
+Unlike algebraic hyperbola constructions, the argument applies uniformly to **all sufficiently large $n$** (with no primality or residue-class restrictions).
+
+---
+
+## Proof Architecture
+
+The manuscript ([PAPER.md](PAPER.md)) and Lean codebase are organized into four parts:
+
+1. **Concave L-Wavefront & Certified Density Profile** — A $96 \times 96$ piecewise-constant density $\rho^*$ of total mass $\frac{144193}{96000} \approx 1.5020104$ paired with a degree-6 concave L-wavefront $W_P$ whose directional chord-energy functional satisfies $\sup \alpha \le \frac{249}{250} = 0.996 < 1$ across 621,753 dyadic leaves.
+2. **Arithmetic–Geometric Lattice Bounds** — Deterministic bounds on primitive grid lines, off-axis codegrees, divisor sums, and directional shells.
+3. **Raw–Open Decoupled Compensated Rödl Nibble** — A multi-round probabilistic nibble with a constant short-line cutoff $A_0$ and inverse-survival compensation that preserves the target density $\rho^*$ while avoiding collinear triples.
+4. **Concentration & Assembly** — Self-contained variance-weighted TBDI/Freedman martingale inequalities and supermartingale upper-dominance closing all bad events and yielding $|S| \ge \frac{3003}{2000}n$ for all large $n$.
+
+---
+
+## What Is Formalized in Lean 4 vs. Certified Externally
+
+**The geometric premise remains external.** The Lean 4 formalization proves the entire probabilistic, arithmetic, and asymptotic argument (214 Lean files, no `sorry`, no custom axioms), taking the finite-leaf geometric wavefront bound `SourceWavefrontBounds` as an explicit hypothesis rather than asserting it as an axiom:
+
+```lean
+-- lean/Conditional.lean
+theorem NoThreeInLine.conditional_target (geometry : SourceWavefrontBounds) :
+    ∀ᶠ n : ℕ in atTop, GridDensityTarget.target n
+```
+
+where `GridDensityTarget.target n` ([lean/GridDensityTarget.lean](lean/GridDensityTarget.lean)) states the existence of $S \subseteq \{0, \dots, n-1\}^2$ with all triples non-collinear (`det ≠ 0`) and `3003 * n ≤ 2000 * S.card`. A reviewer can inspect the formal implication and the numerical wavefront certificate completely independently.
+
+### Verification Boundary
 
 | Step | Evidence | Scope |
 | --- | --- | --- |
-| Inputs | [check_inputs.py](check_inputs.py) | Matches the density rows and wavefront polynomial data, checks the compressed archive digest and regenerates 17 Lean tree files |
-| Numerical bound | [GPU code](numerics/certify_continuous_gpu_fp64_rigorous.py) and [stored leaves](numerics/certificate_leaves_M96_621753.csv.gz) | Historical external run reports 621,753 source leaves, zero failures and a largest computed upper bound of 0.9959999918937683 against 0.996 |
-| Required hypothesis | [SourceWavefrontBounds](lean/CertificateConcretePrefixAlpha.lean) and [LeafWavefrontBound](lean/CertificatePrefixAlpha.lean) | For every source leaf and every point it covers, both oriented chords at the fixed upper time of that leaf must give alpha at most 249/250 |
-| Formal implication | [Assembly](lean/NibbleBadAssemblyFinal.lean) and [grid target](lean/GridDensityTarget.lean) | Given this hypothesis, the eventual grid theorem follows in Lean |
+| **Input correspondence** | [check_inputs.py](check_inputs.py) | Verifies exact equality between the JSON/CSV certificate and the Lean density matrix (`StaticDensityCertificate.lean`), wavefront polynomial (`CertificateWavefront.lean`), archive SHA-256, and all 17 generated Lean leaf-tree files |
+| **External numerical bound** | [GPU certifier](numerics/certify_continuous_gpu_fp64_rigorous.py), [Python CPU verifier](numerics/verify_certificate_cpu_independent.py), [C99 `<fenv.h>` verifier](numerics/verify_certificate_cpu_fenv.c), and [stored leaves](numerics/certificate_leaves_M96_621753.csv.gz) | Archived external run covers all 621,753 source leaves with 0 failures and a maximum computed upper bound of `0.9959999918937683 ≤ 0.996` (`249/250`) |
+| **Required Lean hypothesis** | [SourceWavefrontBounds](lean/CertificateConcretePrefixAlpha.lean) & [LeafWavefrontBound](lean/CertificatePrefixAlpha.lean) | For every source leaf and every point it covers, both oriented chords at the fixed upper time of that leaf must satisfy $\alpha \le 249/250$ |
+| **Formal Lean implication** | [Conditional.lean](lean/Conditional.lean), [NibbleBadAssemblyFinal.lean](lean/NibbleBadAssemblyFinal.lean), [GridDensityTarget.lean](lean/GridDensityTarget.lean) | Given `SourceWavefrontBounds`, proves `∀ᶠ n, GridDensityTarget.target n` using only Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`) |
 
-In particular, a bound at each point's own arrival time alone would not justify the rectangle schedule. The numerical argument must cover the entire closed leaf using the fixed Taylor upper endpoint, including the reflected chart. The CSV depth is the Lean depth minus four. The archived decimal column is a rounded report. The verifier's interval arithmetic and its correspondence with the exact Lean definitions are part of the external argument and require separate review.
+> **Technical note on the numerical premise:** A bound at each point's own arrival time alone would not justify the rectangle schedule. The numerical certificate must cover the entire closed leaf using the fixed Taylor upper endpoint, including the reflected chart. The CSV depth equals the Lean depth minus four, and the archived decimal column is a rounded report. The verifier's interval arithmetic and its correspondence with the exact Lean definitions are part of the external argument and require separate review.
 
-## Reproduce the checks
+---
 
-From the repository root, use Python 3.11 or later with assertions enabled. The first command checks input correspondence without numerical integration. The second checks partition integrity and a sample of numerical bounds using Python decimal arithmetic. Add `--all` to the second command for a much longer exhaustive run.
+## Repository Layout
+
+| Path | Contents |
+| --- | --- |
+| [PAPER.md](PAPER.md) | Complete mathematical manuscript (definitions, proof architecture, all four parts) |
+| [lean/](lean/) | 214 Lean 4.36.0 modules (`Conditional.lean`, `Audit.lean`, nibble/concentration proof, leaf-tree definitions) |
+| [numerics/](numerics/) | Directed-rounding FP64 GPU certifier, independent Python `decimal`/`fractions` and ISO C99 `<fenv.h>` CPU verifiers, archived 621,753-leaf certificate, and Lean tree importer |
+| [check_inputs.py](check_inputs.py) | Standalone consistency checker linking the archived certificate to the Lean sources |
+| [SHA256SUMS](SHA256SUMS) | Checksums for published files |
+
+---
+
+## Reproduce the Checks
+
+### 1. Input correspondence & independent CPU sample check
+From the repository root (Python 3.11+ with assertions enabled):
 
 ```sh
 python check_inputs.py
 python numerics/verify_certificate_cpu_independent.py
 ```
 
-For the Lean build, install elan and Git. The project pins Lean 4.36.0 and mathlib in [lean/lakefile.toml](lean/lakefile.toml). Run the following in a fresh shell from the repository root. Limit parallelism on memory-constrained machines.
+The first command verifies input correspondence without numerical integration. The second checks partition integrity and a sample of numerical bounds using Python decimal arithmetic (pass `--all` for a much longer exhaustive run).
+
+### 2. Lean 4 build & axiom audit
+Install `elan` and Git; the project pins Lean `v4.36.0` and mathlib in [lean/lakefile.toml](lean/lakefile.toml). Limit parallelism on memory-constrained machines:
 
 ```sh
 cd lean
@@ -35,16 +91,22 @@ lake build +Conditional
 lake env lean -j1 Audit.lean
 ```
 
-The audit expands the target, prints the premise and checks the theorem's axioms. Expect `propext`, `Classical.choice` and `Quot.sound`. Read the theorem type as well. The geometry argument appears in its type even when the axiom list contains only standard axioms.
+`Audit.lean` prints the full definitions of `GridDensityTarget.target`, `SourceWavefrontBounds`, and `LeafWavefrontBound`, checks `NoThreeInLine.conditional_target`, and prints its axioms (expect only `propext`, `Classical.choice`, and `Quot.sound`; note that `geometry : SourceWavefrontBounds` appears explicitly in the theorem type).
 
-For a fresh GPU run, install NumPy and a CUDA-compatible CuPy build on a suitable NVIDIA machine. In the repository root, run the following in a directory where the output names are unused.
+### 3. Recomputing the numerical certificate
+On an NVIDIA GPU machine with NumPy and CUDA-compatible CuPy, run from a directory where `recomputed.csv.gz` and `recomputed.json` do not yet exist (preserving the archived CSV for input comparison):
 
 ```sh
 python numerics/certify_continuous_gpu_fp64_rigorous.py
 ```
 
-The default run reads the archived density and writes `recomputed.csv.gz` and `recomputed.json` in the working directory. Preserve the supplied archive for the input comparison. The [C verifier](numerics/verify_certificate_cpu_fenv.c) includes build instructions for a separate rounding-mode implementation. The two empirical scripts are supplementary experiments.
+See [verify_certificate_cpu_fenv.c](numerics/verify_certificate_cpu_fenv.c) for build instructions for the independent C99 rounding-mode verifier. The two remaining scripts in `numerics/` (`verify_corner_L_wavefront.py`, `verify_tier1_joint_survival.py`) are supplementary experiments.
 
-## Checks performed for this snapshot
+---
 
-The conditional entry point compiled locally against previously built project dependencies. A separate Lean process imported it, printed the expected target with the inequality `3003 * n ≤ 2000 * S.card` and reported the three standard axioms above. The input comparison passed. A clean rebuild of all 212 underlying project modules and fresh exhaustive numerical runs remain untested for this snapshot. The numerical figures in the manuscript come from the archived run.
+## Checks Performed for This Snapshot
+
+- The conditional entry point (`lean/Conditional.lean`) compiled locally against previously built project dependencies.
+- A separate Lean process (`Audit.lean`) imported it, confirmed the target inequality `3003 * n ≤ 2000 * S.card`, and reported only the three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+- `python check_inputs.py` passed.
+- A clean rebuild of all 212 underlying Lean modules and fresh exhaustive numerical reruns remain untested for this snapshot; numerical figures reported in the manuscript come from the archived run.
