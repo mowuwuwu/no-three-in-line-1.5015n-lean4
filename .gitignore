@@ -1,0 +1,10 @@
+.lake/
+*.olean
+*.olean.*
+*.ilean
+__pycache__/
+recomputed.json
+recomputed.csv.gz
+rho96.txt
+verify_cpu
+*.exe

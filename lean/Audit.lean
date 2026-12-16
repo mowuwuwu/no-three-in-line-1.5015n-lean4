@@ -1,0 +1,7 @@
+import Conditional
+
+#print GridDensityTarget.target
+#print CertificateConcretePrefixAlpha.SourceWavefrontBounds
+#print CertificatePrefixAlpha.LeafWavefrontBound
+#check NoThreeInLine.conditional_target
+#print axioms NoThreeInLine.conditional_target
