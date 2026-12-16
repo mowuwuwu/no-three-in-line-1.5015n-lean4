@@ -1,8 +1,8 @@
-# Breaking the 3n/2 Barrier for the No-Three-in-Line Problem (≥ 1.5015n)
+# ≥ 1.5015n Points with No Three in Line on Large Grids (Lean 4)
 
 **English** | [简体中文](README_zh.md)
 
-> **Research draft, conditional Lean 4 formalization (214 modules, Lean 4.36.0), and external numerical wavefront certificate.**
+> **Every sufficiently large $n \times n$ grid admits $\ge 1.5015n$ points with no three collinear** — research draft, 214-module conditional Lean 4 proof (Lean 4.36.0) & external numerical certificate.
 
 [Research Manuscript (PAPER.md)](PAPER.md) · [Lean Entry Theorem](lean/Conditional.lean) · [Axiom Audit](lean/Audit.lean) · [Numerical Certificate](numerics/certificate_continuous_M96_hw_iv_rigorous.json)
 

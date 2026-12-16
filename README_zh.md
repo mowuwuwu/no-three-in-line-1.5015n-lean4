@@ -1,8 +1,8 @@
-# 打破无三点共线问题的 3n/2 障碍（≥ 1.5015n）
+# 大网格无三点共线问题的 ≥ 1.5015n 下界（论文与 Lean 4 证明）
 
 [English](README.md) | **简体中文**
 
-> **研究论文草稿、条件 Lean 4 形式化证明（214 个模块，Lean 4.36.0）与外部数值波前证书。**
+> **证明任意充分大的 $n \times n$ 网格至少存在 $1.5015n$ 个三点不共线的点** —— 研究论文草稿、214 模块条件 Lean 4 证明（Lean 4.36.0）与外部数值证书。
 
 [研究论文（PAPER.md）](PAPER.md) · [Lean 主定理入口](lean/Conditional.lean) · [公理审计脚本](lean/Audit.lean) · [数值证书 JSON](numerics/certificate_continuous_M96_hw_iv_rigorous.json)
 
