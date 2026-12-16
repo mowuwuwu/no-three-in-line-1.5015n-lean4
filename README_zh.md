@@ -108,8 +108,9 @@ python numerics/certify_continuous_gpu_fp64_rigorous.py
 
 ## 本快照已执行的检查
 
-- 条件主定理入口（`lean/Conditional.lean`）已在本地基于此前编译的依赖缓存编译通过；
-- 独立 Lean 进程运行 `Audit.lean` 导入主定理，确认目标不等式为 `3003 * n ≤ 2000 * S.card`，且公理列表仅含上述三条标准公理；
-- `python check_inputs.py` 与 `python check_archive.py` 均运行通过（确认全部 621,753 片源叶在 $4096 \times 4096$ 反射网格上无重叠无遗漏覆盖、恢复最大 FP32 上界 `16710107/16777216`，距离 `249/250` 余量 `17/2097152000`）；
-- `python numerics/verify_certificate_cpu_independent.py` 抽样核验通过，且已加固 Python / C99 两版 CPU 验证器以拒绝异常行、空表/截断、不完整覆盖与非法 `Ks` 参数；
-- 对全部 212 个底层 Lean 模块的零缓存重编，以及外部数值证书的全量重跑，尚未针对本发布快照重新执行；论文中的数值结果取自归档运行记录。
+- **Lean 4.36.0 全量零项目缓存重编通过**：全部 **214 / 214** 个项目 `.lean` 模块（严格排除所有本地项目 `.olean` 缓存、仅依赖固定版本的上游 `mathlib4`）均从零串行（`-j1`）编译通过（总耗时 `4631.5 秒`，零报错）；全库源码扫描确认 `sorry`、`axiom`、`admit`、`unsafe`、`partial`、`native_decide`、`bv_decide`、`implemented_by`、`extern` 均为 **0 命中**；
+- **零缓存产物公理审计（`lean/Audit.lean`）**：基于本次全新编译的 `.olean` 产物，独立运行 `Audit.lean` 确认主定理 `NoThreeInLine.conditional_target` 给出目标不等式 `3003 * n ≤ 2000 * S.card`（以 `SourceWavefrontBounds` 为显式参数），公理列表仅含三条标准公理（`propext`、`Classical.choice`、`Quot.sound`）；
+- **外部 GPU FP64 全量重算复现通过（`numerics/certify_continuous_gpu_fp64_rigorous.py`）**：在 NVIDIA GeForce RTX 3060 Laptop GPU 上独立完整重跑全部 **621,753** 片源叶（耗时 `63.20 秒`，失败 `0`；最紧叶 `(6, 267, 740)` 纯 Python `Fraction` 精确交叉复核耗时 `135.30 秒`，得 `0.995996082001 ≤ 0.995999991894 ≤ 0.996`；总耗时 `206.03 秒`）；新生成的 19,655,875 字节未压缩 CSV 与存档 `numerics/certificate_leaves_M96_621753.csv.gz` **逐字节完全一致**（SHA-256：`b46eb6f5cb8b921d7931313f40b0d4e142152f6ee5cc25265661e313c54be5c7`）；
+- **独立 CPU 十进制区间复核（`numerics/verify_certificate_cpu_independent.py`）**：默认模式（`--top 3 --sample 9`，耗时 `125.66 秒`）通过全部 621,753 片分区校验及**全部 3 片并列最紧叶 + 全部 0–8 深度**共 12 片源叶的 28 位十进制定向舍入复核（`12 / 12` 均 `≤ 0.996`，最大 `0.995996290`），且已加固 Python / C99 两版 CPU 验证器以拒绝异常行、空表/截断、不完整覆盖与非法 `Ks` 参数；
+- **输入与归档完整性**：`python check_inputs.py` 与 `python check_archive.py` 均运行通过（确认全部 621,753 片源叶在 $4096 \times 4096$ 反射网格上无重叠无遗漏覆盖、恢复最大 FP32 上界 `16710107/16777216`，距离 `249/250` 余量 `17/2097152000`）；
+- **剩余验证边界**：仅使用纯 CPU（`--all` 或 C99 `<fenv.h>`）对全部 621,753 片源叶的穷举重跑尚未针对本快照执行，且 `SourceWavefrontBounds` 仍作为显式外部几何假设传入 Lean。
