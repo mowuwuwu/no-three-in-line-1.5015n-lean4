@@ -1,6 +1,6 @@
 # 大网格无三点共线问题的 ≥ 1.5015n 下界（论文与 Lean 4 证明）
 
-[English](README.md) | **简体中文**
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25301629.svg)](https://doi.org/10.5281/zenodo.25301629) · [English](README.md) | **简体中文**
 
 > **证明任意充分大的 $n \times n$ 网格至少存在 $1.5015n$ 个三点不共线的点** —— 研究论文草稿、214 模块条件 Lean 4 证明（Lean 4.36.0）与外部数值证书。
 
@@ -121,4 +121,4 @@ python numerics/certify_continuous_gpu_fp64_rigorous.py
 
 - **Lean 形式化代码与数值验证脚本**（`lean/`、`numerics/`、`check_inputs.py`、`check_archive.py`）：采用 **Apache License 2.0** 协议（见 [LICENSE](LICENSE)）。
 - **研究论文草稿**（[PAPER.md](PAPER.md)）：Copyright © 2026 Kuan Tang，保留全部版权（见 [LICENSE-MANUSCRIPT.txt](LICENSE-MANUSCRIPT.txt)），开放学术阅读、引用与审校存档。
-- **引用方式**：可直接点击 GitHub 右侧栏 **“Cite this repository”** 获取标准 BibTeX / APA 引用（元数据见 [CITATION.cff](CITATION.cff)）。
+- **引用方式**：可直接点击 GitHub 右侧栏 **“Cite this repository”** 获取标准 BibTeX / APA 引用（元数据见 [CITATION.cff](CITATION.cff)），或直接引用 Zenodo 永久归档 DOI：[`10.5281/zenodo.25301629`](https://doi.org/10.5281/zenodo.25301629)。

@@ -6,6 +6,7 @@ authors:
   - family-names: "Tang"
     given-names: "Kuan"
 version: "1.0.0"
+doi: 10.5281/zenodo.25301629
 date-released: "2026-12-17"
 license: Apache-2.0
 repository-code: "https://github.com/mowuwuwu/no-three-in-line-1.5015n-lean4"

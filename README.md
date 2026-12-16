@@ -1,6 +1,6 @@
 # ≥ 1.5015n Points with No Three in Line on Large Grids (Lean 4)
 
-**English** | [简体中文](README_zh.md)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25301629.svg)](https://doi.org/10.5281/zenodo.25301629) · **English** | [简体中文](README_zh.md)
 
 > **Every sufficiently large $n \times n$ grid admits $\ge 1.5015n$ points with no three collinear** — research draft, 214-module conditional Lean 4 proof (Lean 4.36.0) & external numerical certificate.
 
@@ -121,4 +121,4 @@ See [verify_certificate_cpu_fenv.c](numerics/verify_certificate_cpu_fenv.c) for 
 
 - **Code & verification artifacts** (`lean/`, `numerics/`, `check_inputs.py`, `check_archive.py`): licensed under the **Apache License 2.0** ([LICENSE](LICENSE)).
 - **Research manuscript** ([PAPER.md](PAPER.md)): Copyright © 2026 Kuan Tang, All Rights Reserved ([LICENSE-MANUSCRIPT.txt](LICENSE-MANUSCRIPT.txt)); open for scholarly reading, citation, and verbatim archival for review.
-- **Citation**: Use GitHub's **"Cite this repository"** sidebar button (powered by [CITATION.cff](CITATION.cff)).
+- **Citation**: Use GitHub's **"Cite this repository"** sidebar button (powered by [CITATION.cff](CITATION.cff)), or cite the Zenodo archival release at [`10.5281/zenodo.25301629`](https://doi.org/10.5281/zenodo.25301629).
