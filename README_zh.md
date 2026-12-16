@@ -65,6 +65,7 @@ theorem NoThreeInLine.conditional_target (geometry : SourceWavefrontBounds) :
 | [lean/](lean/) | 214 个 Lean 4.36.0 源码模块（入口 `Conditional.lean`、公理审计 `Audit.lean`、Rödl nibble / 鞅集中证明与叶树定义） |
 | [numerics/](numerics/) | 定向舍入 FP64 GPU 认证代码、独立 Python `decimal`/`fractions` 与 ISO C99 `<fenv.h>` CPU 验证器、621,753 片源叶归档及 Lean 叶树导入脚本 |
 | [check_inputs.py](check_inputs.py) | 独立一致性核验脚本，检查外部证书与 Lean 源码是否严格匹配 |
+| [check_archive.py](check_archive.py) | 独立归档位图覆盖、分档 `Ks` 与 FP32 阈值恢复校验脚本 |
 | [SHA256SUMS](SHA256SUMS) | 发布文件的 SHA-256 校验和 |
 
 ---
@@ -76,10 +77,11 @@ theorem NoThreeInLine.conditional_target (geometry : SourceWavefrontBounds) :
 
 ```sh
 python check_inputs.py
+python check_archive.py
 python numerics/verify_certificate_cpu_independent.py
 ```
 
-第一条命令不执行数值积分，快速核对所有输入数据与 Lean 源码的一致性；第二条命令使用 Python `decimal` 算术验证分片完整性并抽检数值上界（加 `--all` 可运行完整全量检查，耗时较长）。
+第一条命令不执行数值积分，快速核对所有输入数据与 Lean 源码的一致性；第二条命令逐行用 $4096 \times 4096$ 位图核对全部 621,753 片归档源叶的反射精确覆盖、规定分档 `Ks` 与唯一 FP32 值恢复；第三条命令使用 Python `decimal` 算术验证分片完整性并抽检数值上界（加 `--all` 可运行完整全量检查，耗时较长）。
 
 ### 2. Lean 4 编译与公理审计
 安装 `elan` 与 Git（项目在 [lean/lakefile.toml](lean/lakefile.toml) 中固定了 Lean `v4.36.0` 与对应 mathlib）。内存有限的机器请限制并行度：
@@ -108,5 +110,6 @@ python numerics/certify_continuous_gpu_fp64_rigorous.py
 
 - 条件主定理入口（`lean/Conditional.lean`）已在本地基于此前编译的依赖缓存编译通过；
 - 独立 Lean 进程运行 `Audit.lean` 导入主定理，确认目标不等式为 `3003 * n ≤ 2000 * S.card`，且公理列表仅含上述三条标准公理；
-- `python check_inputs.py` 运行通过；
+- `python check_inputs.py` 与 `python check_archive.py` 均运行通过（确认全部 621,753 片源叶在 $4096 \times 4096$ 反射网格上无重叠无遗漏覆盖、恢复最大 FP32 上界 `16710107/16777216`，距离 `249/250` 余量 `17/2097152000`）；
+- `python numerics/verify_certificate_cpu_independent.py` 抽样核验通过，且已加固 Python / C99 两版 CPU 验证器以拒绝异常行、空表/截断、不完整覆盖与非法 `Ks` 参数；
 - 对全部 212 个底层 Lean 模块的零缓存重编，以及外部数值证书的全量重跑，尚未针对本发布快照重新执行；论文中的数值结果取自归档运行记录。

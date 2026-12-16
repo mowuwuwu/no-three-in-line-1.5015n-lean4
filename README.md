@@ -65,6 +65,7 @@ where `GridDensityTarget.target n` ([lean/GridDensityTarget.lean](lean/GridDensi
 | [lean/](lean/) | 214 Lean 4.36.0 modules (`Conditional.lean`, `Audit.lean`, nibble/concentration proof, leaf-tree definitions) |
 | [numerics/](numerics/) | Directed-rounding FP64 GPU certifier, independent Python `decimal`/`fractions` and ISO C99 `<fenv.h>` CPU verifiers, archived 621,753-leaf certificate, and Lean tree importer |
 | [check_inputs.py](check_inputs.py) | Standalone consistency checker linking the archived certificate to the Lean sources |
+| [check_archive.py](check_archive.py) | Standalone archive bitmap-coverage, prescribed `Ks`, and FP32 threshold recovery checker |
 | [SHA256SUMS](SHA256SUMS) | Checksums for published files |
 
 ---
@@ -76,10 +77,11 @@ From the repository root (Python 3.11+ with assertions enabled):
 
 ```sh
 python check_inputs.py
+python check_archive.py
 python numerics/verify_certificate_cpu_independent.py
 ```
 
-The first command verifies input correspondence without numerical integration. The second checks partition integrity and a sample of numerical bounds using Python decimal arithmetic (pass `--all` for a much longer exhaustive run).
+The first command verifies input correspondence without numerical integration. The second checks exact $4096 \times 4096$ reflected bitmap coverage, prescribed `Ks` bin counts, and unique binary32 recovery across all 621,753 archived leaves. The third checks partition integrity and a sample of numerical bounds using Python decimal arithmetic (pass `--all` for a much longer exhaustive run).
 
 ### 2. Lean 4 build & axiom audit
 Install `elan` and Git; the project pins Lean `v4.36.0` and mathlib in [lean/lakefile.toml](lean/lakefile.toml). Limit parallelism on memory-constrained machines:
@@ -108,5 +110,6 @@ See [verify_certificate_cpu_fenv.c](numerics/verify_certificate_cpu_fenv.c) for 
 
 - The conditional entry point (`lean/Conditional.lean`) compiled locally against previously built project dependencies.
 - A separate Lean process (`Audit.lean`) imported it, confirmed the target inequality `3003 * n ≤ 2000 * S.card`, and reported only the three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
-- `python check_inputs.py` passed.
+- `python check_inputs.py` and `python check_archive.py` passed (confirming exact $4096 \times 4096$ reflected coverage and unique FP32 recovery across all 621,753 leaves, maximum `16710107/16777216`, margin `17/2097152000` below `249/250`).
+- `python numerics/verify_certificate_cpu_independent.py` passed on sampled leaves, and both CPU verifiers were hardened to reject malformed rows, empty/truncated CSVs, incomplete coverage, and invalid `Ks` values.
 - A clean rebuild of all 212 underlying Lean modules and fresh exhaustive numerical reruns remain untested for this snapshot; numerical figures reported in the manuscript come from the archived run.

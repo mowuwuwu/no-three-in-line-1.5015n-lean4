@@ -18,8 +18,10 @@
 #pragma STDC FENV_ACCESS ON
 #include <fenv.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define M 96
 #define SUB 16
@@ -27,17 +29,28 @@
 #define Q_SCALE 1000.0
 #define H_BOUND 128.0
 #define TARGET_ALPHA 0.996
+#define FINE_SIDE 4096
+#define FINE_WORDS (FINE_SIDE / 64)
+
+static const int EXPECTED_KS[9] = {128, 256, 256, 512, 512, 1024, 2048, 2048, 4096};
 
 typedef struct { double lo; double hi; } Iv;
 
-static inline double add_rd(double a, double b) { fesetround(FE_DOWNWARD); volatile double r = a + b; return r; }
-static inline double add_ru(double a, double b) { fesetround(FE_UPWARD);   volatile double r = a + b; return r; }
-static inline double sub_rd(double a, double b) { fesetround(FE_DOWNWARD); volatile double r = a - b; return r; }
-static inline double sub_ru(double a, double b) { fesetround(FE_UPWARD);   volatile double r = a - b; return r; }
-static inline double mul_rd(double a, double b) { fesetround(FE_DOWNWARD); volatile double r = a * b; return r; }
-static inline double mul_ru(double a, double b) { fesetround(FE_UPWARD);   volatile double r = a * b; return r; }
-static inline double div_rd(double a, double b) { fesetround(FE_DOWNWARD); volatile double r = a / b; return r; }
-static inline double div_ru(double a, double b) { fesetround(FE_UPWARD);   volatile double r = a / b; return r; }
+static inline void set_round_checked(int mode) {
+    if (fesetround(mode) != 0 || fegetround() != mode) {
+        fprintf(stderr, "FATAL: failed to set IEEE-754 rounding mode %d\n", mode);
+        exit(1);
+    }
+}
+
+static inline double add_rd(double a, double b) { set_round_checked(FE_DOWNWARD); volatile double r = a + b; return r; }
+static inline double add_ru(double a, double b) { set_round_checked(FE_UPWARD);   volatile double r = a + b; return r; }
+static inline double sub_rd(double a, double b) { set_round_checked(FE_DOWNWARD); volatile double r = a - b; return r; }
+static inline double sub_ru(double a, double b) { set_round_checked(FE_UPWARD);   volatile double r = a - b; return r; }
+static inline double mul_rd(double a, double b) { set_round_checked(FE_DOWNWARD); volatile double r = a * b; return r; }
+static inline double mul_ru(double a, double b) { set_round_checked(FE_UPWARD);   volatile double r = a * b; return r; }
+static inline double div_rd(double a, double b) { set_round_checked(FE_DOWNWARD); volatile double r = a / b; return r; }
+static inline double div_ru(double a, double b) { set_round_checked(FE_UPWARD);   volatile double r = a / b; return r; }
 
 static inline Iv iv_make(double lo, double hi) { Iv r = {lo, hi}; return r; }
 static inline Iv iv_add(Iv a, Iv b) { return iv_make(add_rd(a.lo, b.lo), add_ru(a.hi, b.hi)); }
@@ -220,8 +233,31 @@ static double verify_leaf(int depth, int ix, int iy, int Ks) {
     return mul_ru(mul_ru(coeff_up, mul_ru(2.0, ds)), total_sum);
 }
 
+static int cover_box(uint64_t *occ, int x, int y, int width) {
+    int x0 = x * width, x1 = x0 + width;
+    int y0 = y * width, y1 = y0 + width;
+    for (int row = y0; row < y1; ++row) {
+        uint64_t *r = occ + (size_t)row * FINE_WORDS;
+        for (int col = x0; col < x1; ) {
+            int w = col >> 6;
+            int bit = col & 63;
+            int take = 64 - bit;
+            if (col + take > x1) take = x1 - col;
+            uint64_t mask = (take == 64) ? ~0ULL : (((1ULL << take) - 1ULL) << bit);
+            if ((r[w] & mask) != 0ULL) return 0;
+            r[w] |= mask;
+            col += take;
+        }
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "Usage: %s rho96.txt leaves.csv\n", argv[0]); return 1; }
+    if (!(div_rd(1.0, 3.0) < div_ru(1.0, 3.0))) {
+        fprintf(stderr, "FATAL: directed rounding self-test failed (compile with -frounding-math)\n");
+        return 1;
+    }
     FILE *fr = fopen(argv[1], "r");
     if (!fr) { perror("rho96.txt"); return 1; }
     int rho_int[M][M];
@@ -285,26 +321,84 @@ int main(int argc, char **argv) {
     }
 
     FILE *fl = fopen(argv[2], "r");
-    if (!fl) { perror("leaves.csv"); return 1; }
-    char hdr[256];
-    if (!fgets(hdr, sizeof(hdr), fl)) return 1;
+    if (!fl) { perror("leaves.csv"); free(tmin1536_lo); return 1; }
+    uint64_t *occ = (uint64_t *)calloc((size_t)FINE_SIDE * FINE_WORDS, sizeof(uint64_t));
+    if (!occ) { fprintf(stderr, "Out of memory for coverage bitmap\n"); fclose(fl); free(tmin1536_lo); return 1; }
+    char line[256];
+    if (!fgets(line, sizeof(line), fl)) {
+        fprintf(stderr, "FAIL: empty leaves CSV\n");
+        free(occ); fclose(fl); free(tmin1536_lo); return 1;
+    }
+    size_t hlen = strlen(line);
+    while (hlen > 0 && (line[hlen - 1] == '\n' || line[hlen - 1] == '\r')) line[--hlen] = '\0';
+    if (strcmp(line, "depth,ix,iy,Ks,hw_iv_ub") != 0) {
+        fprintf(stderr, "FAIL: unexpected CSV header '%s'\n", line);
+        free(occ); fclose(fl); free(tmin1536_lo); return 1;
+    }
     int depth, ix, iy, Ks;
     double gpu_ub, max_ub = 0.0;
-    long n_ok = 0, n_fail = 0;
-    while (fscanf(fl, "%d,%d,%d,%d,%lf", &depth, &ix, &iy, &Ks, &gpu_ub) == 5) {
-        if (Ks <= 0 || (Ks & (Ks - 1)) != 0 || Ks > 4096) {
-            fprintf(stderr, "FAIL: Ks=%d is not a valid power of 2 <= 4096\n", Ks);
-            return 1;
+    long n_ok = 0, n_fail = 0, line_no = 1;
+    while (fgets(line, sizeof(line), fl)) {
+        line_no++;
+        size_t len = strlen(line);
+        if (len == sizeof(line) - 1 && line[len - 1] != '\n') {
+            fprintf(stderr, "FAIL: overlong CSV line %ld\n", line_no);
+            free(occ); fclose(fl); free(tmin1536_lo); return 1;
+        }
+        int consumed = 0;
+        if (sscanf(line, "%d,%d,%d,%d,%lf%n", &depth, &ix, &iy, &Ks, &gpu_ub, &consumed) != 5) {
+            fprintf(stderr, "FAIL: malformed CSV row at line %ld\n", line_no);
+            free(occ); fclose(fl); free(tmin1536_lo); return 1;
+        }
+        for (size_t pos = (size_t)consumed; line[pos] != '\0'; ++pos) {
+            if (line[pos] != '\r' && line[pos] != '\n') {
+                fprintf(stderr, "FAIL: trailing garbage on CSV line %ld\n", line_no);
+                free(occ); fclose(fl); free(tmin1536_lo); return 1;
+            }
+        }
+        if (depth < 0 || depth > 8) {
+            fprintf(stderr, "FAIL: invalid depth=%d at line %ld\n", depth, line_no);
+            free(occ); fclose(fl); free(tmin1536_lo); return 1;
+        }
+        int N = 16 << depth;
+        if (ix < 0 || ix > iy || iy >= N) {
+            fprintf(stderr, "FAIL: out-of-range cell (%d,%d) for depth=%d at line %ld\n", ix, iy, depth, line_no);
+            free(occ); fclose(fl); free(tmin1536_lo); return 1;
+        }
+        if (Ks != EXPECTED_KS[depth]) {
+            fprintf(stderr, "FAIL: Ks=%d does not match prescribed %d for depth=%d at line %ld\n",
+                    Ks, EXPECTED_KS[depth], depth, line_no);
+            free(occ); fclose(fl); free(tmin1536_lo); return 1;
+        }
+        if (!isfinite(gpu_ub) || gpu_ub <= 0.0 || gpu_ub > TARGET_ALPHA) {
+            fprintf(stderr, "FAIL: invalid gpu_ub=%.12f at line %ld\n", gpu_ub, line_no);
+            free(occ); fclose(fl); free(tmin1536_lo); return 1;
+        }
+        int width = 256 >> depth;
+        if (!cover_box(occ, ix, iy, width) || (ix != iy && !cover_box(occ, iy, ix, width))) {
+            fprintf(stderr, "FAIL: duplicate or overlapping leaf (%d,%d,%d) at line %ld\n", depth, ix, iy, line_no);
+            free(occ); fclose(fl); free(tmin1536_lo); return 1;
         }
         double ub = verify_leaf(depth, ix, iy, Ks);
         if (ub > max_ub) max_ub = ub;
-        if (ub <= TARGET_ALPHA) n_ok++;
+        if (isfinite(ub) && ub >= 0.0 && ub <= TARGET_ALPHA) n_ok++;
         else { n_fail++; fprintf(stderr, "FAIL leaf (%d,%d,%d) ub=%.12f\n", depth, ix, iy, ub); }
         if ((n_ok + n_fail) % 10000 == 0)
             printf("Verified %ld leaves (max_ub=%.9f, fail=%ld)\n", n_ok + n_fail, max_ub, n_fail);
     }
+    if (ferror(fl)) {
+        fprintf(stderr, "FAIL: I/O error reading leaves CSV\n");
+        free(occ); fclose(fl); free(tmin1536_lo); return 1;
+    }
     fclose(fl);
+    for (size_t i = 0; i < (size_t)FINE_SIDE * FINE_WORDS; ++i) {
+        if (occ[i] != ~0ULL) {
+            fprintf(stderr, "FAIL: incomplete reflected grid coverage (missing cells on 4096x4096 grid)\n");
+            free(occ); free(tmin1536_lo); return 1;
+        }
+    }
+    free(occ);
     free(tmin1536_lo);
-    printf("DONE: verified=%ld, failed=%ld, max_ub=%.12f\n", n_ok, n_fail, max_ub);
-    return (n_fail == 0) ? 0 : 2;
+    printf("DONE: verified=%ld, failed=%ld, max_ub=%.12f, coverage=16777216/16777216\n", n_ok, n_fail, max_ub);
+    return (n_ok > 0 && n_fail == 0) ? 0 : 2;
 }

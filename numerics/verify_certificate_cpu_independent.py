@@ -48,6 +48,7 @@ MONOMS = [
 H_BOUND_INT = 128
 THREE_OVER_PI_SQ_FRAC = Fraction(303963551, 10**9)
 EXPECTED_RHO_SHA256 = "a4f6572756b45ab8ec28258ba77222bc3a50de078b4f5ded8daece329e8daab2"
+EXPECTED_KS = (128, 256, 256, 512, 512, 1024, 2048, 2048, 4096)
 
 CTX_UP = Context(prec=28, rounding=ROUND_CEILING)
 CTX_DN = Context(prec=28, rounding=ROUND_FLOOR)
@@ -163,7 +164,10 @@ def verify_exact_hessian_and_density(rho_int, M=96, Q_SCALE=1000):
 
 def verify_leaf_dec_iv(rho_dec, tmin96_lo, tmax96_hi, tmin1536_cache, M, SUB, depth, ix, iy, Ks):
     """Independent CPU IEEE-754 Decimal directed-rounding upper bound on one dyadic leaf."""
+    assert isinstance(depth, int) and 0 <= depth < len(EXPECTED_KS), f"Invalid depth={depth}"
+    assert isinstance(Ks, int) and Ks > 0 and (Ks & (Ks - 1)) == 0 and Ks <= 4096, f"Invalid Ks={Ks}"
     N = 16 << depth
+    assert isinstance(ix, int) and isinstance(iy, int) and 0 <= ix <= iy < N, f"Invalid cell ({ix},{iy}) for N={N}"
     dN = Decimal(N)
     # Exact dyadic intervals in Decimal (28 digits covers 2^-12 = 0.000244140625 EXACTLY!)
     x0_lo = CTX_DN.divide(Decimal(2 * ix + 1), Decimal(2 * N))
@@ -308,7 +312,9 @@ def verify_leaf_dec_iv(rho_dec, tmin96_lo, tmax96_hi, tmin1536_cache, M, SUB, de
             g_hi = CTX_UP.multiply(g_acc, h_up)
             total_sum = CTX_UP.add(total_sum, CTX_UP.multiply(g_hi, g_hi))
 
-    return CTX_UP.multiply(CTX_UP.multiply(D_COEFF_UP, CTX_UP.multiply(D2, ds_hi)), total_sum)
+    res = CTX_UP.multiply(CTX_UP.multiply(D_COEFF_UP, CTX_UP.multiply(D2, ds_hi)), total_sum)
+    assert res >= D0, f"Non-positive upper bound computed: {res}"
+    return res
 
 
 def main():
@@ -341,11 +347,19 @@ def main():
     # Load all static leaves & verify exact prefix-free disjointness and exact area 1/2 & 1
     leaves = []
     with gzip.open(args.leaves, "rt", encoding="utf-8") as gz:
-        header = gz.readline().strip()
-        assert header == "depth,ix,iy,Ks,hw_iv_ub"
-        for line in gz:
-            d_s, ix_s, iy_s, ks_s, ub_s = line.strip().split(",")
-            leaves.append((int(d_s), int(ix_s), int(iy_s), int(ks_s), float(ub_s)))
+        header = gz.readline().rstrip("\r\n")
+        assert header == "depth,ix,iy,Ks,hw_iv_ub", f"Unexpected header: {header!r}"
+        for line_no, raw_line in enumerate(gz, start=2):
+            parts = raw_line.rstrip("\r\n").split(",")
+            assert len(parts) == 5, f"Malformed CSV row at line {line_no}: {raw_line!r}"
+            d_s, ix_s, iy_s, ks_s, ub_s = parts
+            depth, ix, iy, Ks = int(d_s), int(ix_s), int(iy_s), int(ks_s)
+            assert 0 <= depth < len(EXPECTED_KS), f"Invalid depth={depth} at line {line_no}"
+            assert Ks == EXPECTED_KS[depth], f"Unexpected Ks={Ks} for depth={depth} at line {line_no}"
+            ub = float(ub_s)
+            assert math.isfinite(ub) and 0.0 < ub <= 0.996, f"Invalid gpu_ub={ub_s!r} at line {line_no}"
+            leaves.append((depth, ix, iy, Ks, ub))
+    assert len(leaves) > 0, "Leaf CSV contains no data rows"
 
     leaf_set = set()
     area_tri = Fraction(0)
