@@ -114,3 +114,11 @@ python numerics/certify_continuous_gpu_fp64_rigorous.py
 - **独立 CPU 十进制区间复核（`numerics/verify_certificate_cpu_independent.py`）**：默认模式（`--top 3 --sample 9`，耗时 `125.66 秒`）通过全部 621,753 片分区校验及**全部 3 片并列最紧叶 + 全部 0–8 深度**共 12 片源叶的 28 位十进制定向舍入复核（`12 / 12` 均 `≤ 0.996`，最大 `0.995996290`），且已加固 Python / C99 两版 CPU 验证器以拒绝异常行、空表/截断、不完整覆盖与非法 `Ks` 参数；
 - **输入与归档完整性**：`python check_inputs.py` 与 `python check_archive.py` 均运行通过（确认全部 621,753 片源叶在 $4096 \times 4096$ 反射网格上无重叠无遗漏覆盖、恢复最大 FP32 上界 `16710107/16777216`，距离 `249/250` 余量 `17/2097152000`）；
 - **剩余验证边界**：仅使用纯 CPU（`--all` 或 C99 `<fenv.h>`）对全部 621,753 片源叶的穷举重跑尚未针对本快照执行，且 `SourceWavefrontBounds` 仍作为显式外部几何假设传入 Lean。
+
+---
+
+## 许可与引用
+
+- **Lean 形式化代码与数值验证脚本**（`lean/`、`numerics/`、`check_inputs.py`、`check_archive.py`）：采用 **Apache License 2.0** 协议（见 [LICENSE](LICENSE)）。
+- **研究论文草稿**（[PAPER.md](PAPER.md)）：Copyright © 2026 Kuan Tang，保留全部版权（见 [LICENSE-MANUSCRIPT.txt](LICENSE-MANUSCRIPT.txt)），开放学术阅读、引用与审校存档。
+- **引用方式**：可直接点击 GitHub 右侧栏 **“Cite this repository”** 获取标准 BibTeX / APA 引用（元数据见 [CITATION.cff](CITATION.cff)）。

@@ -1,0 +1,14 @@
+Manuscript Copyright Notice
+
+The research manuscript file `PAPER.md` is:
+
+    Copyright (c) 2026 Kuan Tang. All rights reserved.
+
+Permission is granted to read, cite, and archive verbatim copies of `PAPER.md`
+for non-commercial scholarly review and verification. All other rights to the
+manuscript text (including journal publication rights) are reserved by the
+author.
+
+All formalization code, verification scripts, and data artifacts (`lean/`,
+`numerics/`, `check_inputs.py`, `check_archive.py`) are licensed separately
+under the Apache License, Version 2.0 (see `LICENSE`).

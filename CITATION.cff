@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization, numerical wavefront certificate, or research draft, please cite it as below."
+type: software
+title: "No-Three-in-Line (>= 1.5015n): Conditional Lean 4 Formalization, Numerical Wavefront Certificate, and Research Draft"
+authors:
+  - family-names: "Tang"
+    given-names: "Kuan"
+version: "1.0.0"
+date-released: "2026-12-17"
+license: Apache-2.0
+repository-code: "https://github.com/mowuwuwu/no-three-in-line-1.5015n-lean4"
+abstract: "Research draft, 214-module conditional Lean 4.36.0 formalization, and directed-rounding numerical wavefront certificate establishing a lower bound of at least 3003n/2000 = 1.5015n points with no three collinear on all sufficiently large n x n integer grids via a compensated Rodl nibble, conditional explicitly on the finite-leaf geometric premise SourceWavefrontBounds."
+keywords:
+  - no-three-in-line
+  - combinatorics
+  - discrete-geometry
+  - lean4
+  - formal-verification
+  - rodl-nibble
+  - computer-assisted-proof
+  - interval-arithmetic

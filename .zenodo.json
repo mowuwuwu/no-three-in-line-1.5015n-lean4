@@ -1,0 +1,23 @@
+{
+  "title": "No-Three-in-Line (≥ 1.5015n): Conditional Lean 4 Formalization, Numerical Wavefront Certificate, and Research Draft",
+  "upload_type": "software",
+  "description": "Research draft (PAPER.md), 214-module conditional Lean 4.36.0 formalization (lean/), and directed-rounding GPU/CPU numerical wavefront certificate (numerics/) establishing a lower bound of at least 3003n/2000 = 1.5015n points with no three collinear on all sufficiently large n x n integer grids via a compensated Rödl nibble, conditional explicitly on the finite-leaf geometric premise SourceWavefrontBounds. All 214 Lean modules compile from scratch with zero local project cache using only standard axioms (propext, Classical.choice, Quot.sound), and the archived 621,753-leaf certificate is reproduced byte-for-byte on GPU with independent CPU decimal interval checks.",
+  "creators": [
+    {
+      "name": "Tang, Kuan"
+    }
+  ],
+  "keywords": [
+    "no-three-in-line",
+    "combinatorics",
+    "discrete geometry",
+    "Lean 4",
+    "formal verification",
+    "Rödl nibble",
+    "computer-assisted proof",
+    "interval arithmetic"
+  ],
+  "license": "apache-2.0",
+  "access_right": "open",
+  "notes": "Formalization code and verification artifacts (lean/, numerics/, check_inputs.py, check_archive.py) are licensed under Apache-2.0 (see LICENSE). The research manuscript PAPER.md is Copyright (c) 2026 Kuan Tang, All Rights Reserved (see LICENSE-MANUSCRIPT.txt)."
+}

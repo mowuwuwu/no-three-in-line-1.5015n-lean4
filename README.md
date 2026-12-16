@@ -114,3 +114,11 @@ See [verify_certificate_cpu_fenv.c](numerics/verify_certificate_cpu_fenv.c) for 
 - **Independent CPU Decimal-IV check (`numerics/verify_certificate_cpu_independent.py`)**: Default run (`--top 3 --sample 9`, `125.66 s`) verified the full 621,753-leaf partition plus all **3 tied maximizing leaves** and all depths `0..8` (`12 / 12` passed `≤ 0.996`, `max_cpu_dec_iv = 0.995996290`), and both CPU verifiers were hardened to reject malformed rows, empty/truncated CSVs, incomplete coverage, and invalid `Ks` values.
 - **Input & archive integrity**: `python check_inputs.py` and `python check_archive.py` passed (confirming exact $4096 \times 4096$ reflected coverage and unique FP32 recovery across all 621,753 leaves, maximum `16710107/16777216`, margin `17/2097152000` below `249/250`).
 - **Remaining verification boundary**: An exhaustive CPU-only (`--all` or C99 `<fenv.h>`) rerun over all 621,753 leaves has not been executed for this snapshot, and `SourceWavefrontBounds` remains an external geometric hypothesis passed explicitly to Lean.
+
+---
+
+## License & Citation
+
+- **Code & verification artifacts** (`lean/`, `numerics/`, `check_inputs.py`, `check_archive.py`): licensed under the **Apache License 2.0** ([LICENSE](LICENSE)).
+- **Research manuscript** ([PAPER.md](PAPER.md)): Copyright © 2026 Kuan Tang, All Rights Reserved ([LICENSE-MANUSCRIPT.txt](LICENSE-MANUSCRIPT.txt)); open for scholarly reading, citation, and verbatim archival for review.
+- **Citation**: Use GitHub's **"Cite this repository"** sidebar button (powered by [CITATION.cff](CITATION.cff)).
